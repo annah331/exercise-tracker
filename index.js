@@ -38,7 +38,7 @@ app.get('/', (req, res) => {
 });
 
 // ===========================
-// POST/api/users - Create user
+// POST /api/users - Create user
 // ===========================
 app.post('/api/users', async (req, res) => {
   try {
@@ -49,7 +49,7 @@ app.post('/api/users', async (req, res) => {
     const user = new User({ username });
     await user.save();
 
-    res.json({ username: user.username, _id: user._id });
+    res.json({ username: user.username, _id: user._id.toString() });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -57,12 +57,17 @@ app.post('/api/users', async (req, res) => {
 });
 
 // ===========================
-// GET/api/users - Get all users
+// GET /api/users - Get all users
 // ===========================
 app.get('/api/users', async (req, res) => {
   try {
     const users = await User.find({}, 'username _id').lean();
-    res.json(users);
+    res.json(
+      users.map((u) => ({
+        username: u.username,
+        _id: u._id.toString(),
+      }))
+    );
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -70,7 +75,7 @@ app.get('/api/users', async (req, res) => {
 });
 
 // ===========================
-// POST/api/users/:_id/exercises - Add exercise
+// POST /api/users/:_id/exercises - Add exercise
 // ===========================
 app.post('/api/users/:_id/exercises', async (req, res) => {
   try {
@@ -96,7 +101,7 @@ app.post('/api/users/:_id/exercises', async (req, res) => {
       description: exercise.description,
       duration: exercise.duration,
       date: exercise.date.toDateString(),
-      _id: user._id,
+      _id: user._id.toString(),
     });
   } catch (err) {
     console.error(err);
@@ -105,7 +110,7 @@ app.post('/api/users/:_id/exercises', async (req, res) => {
 });
 
 // ===========================
-// GET/api/users/:_id/logs - Get user logs
+// GET /api/users/:_id/logs - Get user logs
 // ===========================
 app.get('/api/users/:_id/logs', async (req, res) => {
   try {
@@ -116,24 +121,15 @@ app.get('/api/users/:_id/logs', async (req, res) => {
     let log = user.log || [];
 
     // Filter by date range
-    if (from || to) {
-      let fromDate = from ? new Date(from) : new Date(0);
-      let toDate = to ? new Date(to) : new Date();
+    let fromDate = from ? new Date(from) : new Date(0);
+    let toDate = to ? new Date(to) : new Date();
 
-      if (
-        fromDate.toString() !== 'Invalid Date' &&
-        toDate.toString() !== 'Invalid Date'
-      ) {
-        log = log.filter(
-          (e) => new Date(e.date) >= fromDate && new Date(e.date) <= toDate
-        );
-      }
-    }
+    log = log.filter(
+      (e) => new Date(e.date) >= fromDate && new Date(e.date) <= toDate
+    );
 
     // Limit results
-    if (limit) {
-      log = log.slice(0, parseInt(limit));
-    }
+    if (limit) log = log.slice(0, parseInt(limit));
 
     const formattedLog = log.map((e) => ({
       description: e.description,
@@ -143,7 +139,7 @@ app.get('/api/users/:_id/logs', async (req, res) => {
 
     res.json({
       username: user.username,
-      count: log.length,
+      count: formattedLog.length,
       _id: user._id.toString(),
       log: formattedLog,
     });
